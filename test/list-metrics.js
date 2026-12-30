@@ -113,3 +113,18 @@ test('filling a gap keeps zero-height rows and fractional boundaries searchable'
   t.strictEqual(list.offset(4), 8)
   t.strictEqual(list.total, 20)
 })
+
+test('rounding never puts the average of empty rows below zero', (t) => {
+  const list = new ListMetrics()
+
+  list.resize(100)
+  list.measure(0, 0)
+
+  for (const [i, size] of [19.9, 48.1, 3.7, 49.7].entries()) list.measure(50 + i, size)
+
+  // Taking the sizes off again leaves slightly less than nothing.
+  list.resize(20)
+
+  t.strictEqual(list.total, 0)
+  t.strictEqual(list.find(5), 19)
+})
