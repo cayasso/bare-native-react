@@ -27,6 +27,7 @@ test('a list estimates the unmeasured tail without storing every offset', (t) =>
   t.strictEqual(list.measured, 1)
   t.strictEqual(list.offset(3), 60)
   t.strictEqual(list.total, 200000)
+  t.ok(list._offsets.length <= 2, 'the gap after the last remaining measurement is estimated')
 })
 
 test('a list finds the last item at a shared offset', (t) => {
