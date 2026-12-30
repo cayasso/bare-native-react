@@ -1,7 +1,7 @@
 const { test } = require('bare-tap')
 const { createElement: h, createRef } = require('react')
-const { SectionList, View } = require('..')
-const { afterAnimationFrame, mount } = require('./helpers')
+const { SectionList, Text, View } = require('..')
+const { afterAnimationFrame, mount, update } = require('./helpers')
 
 test('a section only reads a distant item when it enters the window', async (t) => {
   const ref = createRef()
@@ -104,4 +104,67 @@ test('getItemLayout is given the flat array of section entries', async (t) => {
     { kind: 'item', key: 'a', section, item: 'x', index: 0, last: true },
     { kind: 'footer', key: 'a:footer', section, last: true }
   ])
+})
+
+test('an empty header does not put a long section at its end', async (t) => {
+  const reached = []
+  const ref = createRef()
+  const data = Array.from({ length: 100 }, (_, i) => i)
+
+  await mount(
+    t,
+    h(SectionList, {
+      ref,
+      sections: [{ data }],
+      style: { height: 200 },
+      renderItem: () => h(View, { style: { height: 50 } }),
+      onEndReached: (info) => reached.push(info)
+    })
+  )
+
+  t.strictEqual(reached.length, 0)
+
+  ref.current.scrollToEnd()
+
+  for (let i = 0; i < 10 && reached.length === 0; i++) await afterAnimationFrame()
+
+  t.strictEqual(reached.length, 1)
+})
+
+test('a same-size update only reads visible items with a custom layout', async (t) => {
+  const first = createRef()
+  let reads = 0
+  const data = Array.from({ length: 100 }, (_, i) => i)
+  const next = data.slice()
+
+  next[0] = 123
+
+  Object.defineProperty(next, 99, {
+    get() {
+      reads++
+      return 99
+    }
+  })
+
+  function list(items) {
+    return h(SectionList, {
+      sections: [{ data: items }],
+      style: { height: 200 },
+      getItemLayout: (entries, index) => ({ length: entries[index].kind === 'item' ? 50 : 0 }),
+      renderItem: ({ item, index }) =>
+        h(Text, { ref: index === 0 ? first : null, style: { height: 50 } }, String(item))
+    })
+  }
+
+  await mount(t, list(data))
+
+  const node = first.current
+
+  t.strictEqual(node.text, '0')
+
+  await update(list(next))
+
+  t.strictEqual(first.current, node)
+  t.strictEqual(node.text, '123')
+  t.strictEqual(reads, 0)
 })
