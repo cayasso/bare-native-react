@@ -53,3 +53,56 @@ test('a list finds the last item at a shared offset', (t) => {
   t.strictEqual(list.total, 0)
   t.strictEqual(list.find(0), 0)
 })
+
+test('jumping to distant rows only stores offsets for measured items', (t) => {
+  const list = new ListMetrics()
+
+  list.resize(1000000)
+  list.measure(0, 10)
+  list.measure(999999, 30)
+
+  t.strictEqual(list.total, 20000000)
+  t.strictEqual(list.offset(999999), 19999970)
+  t.strictEqual(list.find(19999969), 999998)
+  t.strictEqual(list.find(19999970), 999999)
+  t.ok(list._offsets.length <= 3)
+
+  list.measure(500000, 20)
+  list.measure(999999, 0)
+
+  t.strictEqual(list.total, 10000000)
+  t.strictEqual(list.offset(500000), 5000000)
+  t.strictEqual(list.offset(500001), 5000020)
+  t.strictEqual(list.find(5000019), 500000)
+  t.strictEqual(list.find(list.total), 999999)
+  t.ok(list._offsets.length <= 4)
+
+  list.resize(500001)
+  list.resize(1000000)
+
+  t.strictEqual(list.measured, 2)
+  t.strictEqual(list.offset(500000), 7499995)
+  t.strictEqual(list.total, 15000000)
+})
+
+test('filling a gap keeps zero-height rows and fractional boundaries searchable', (t) => {
+  const list = new ListMetrics()
+
+  list.resize(100)
+  list.measure(0, 1)
+  list.measure(80, 0)
+  list.measure(2, 0)
+
+  t.strictEqual(list.find(list.offset(79)), 79)
+  t.strictEqual(list.find(list.offset(80)), 81)
+  t.strictEqual(list.find(list.offset(81) - 0.001), 79)
+
+  list.measure(1, 2)
+  list.resize(3)
+  list.resize(10)
+  list.measure(3, 5)
+
+  t.strictEqual(list.find(3), 3)
+  t.strictEqual(list.offset(4), 8)
+  t.strictEqual(list.total, 20)
+})
