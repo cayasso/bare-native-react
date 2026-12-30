@@ -48,6 +48,13 @@ test('a list finds the last item at a shared offset', (t) => {
   t.strictEqual(list.find(list.offset(4)), 4)
   t.strictEqual(list.offset(5), list.total)
 
+  list.measure(1, 2)
+  list.measure(3, 1)
+
+  t.strictEqual(list.offset(3), 3)
+  t.strictEqual(list.find(3), 3)
+  t.strictEqual(list.total, 5)
+
   list.resize(0)
 
   t.strictEqual(list.total, 0)
